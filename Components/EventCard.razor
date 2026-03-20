@@ -1,0 +1,32 @@
+@if (!HasValidEvent)
+{
+    <article class="event-card event-card-invalid" role="status" aria-live="polite">
+        <h2>Event unavailable</h2>
+        <p class="event-meta">This event record is missing required data and cannot be displayed.</p>
+    </article>
+}
+else
+{
+    <article class="event-card">
+        <h2>@Event!.Name</h2>
+        <p class="event-meta"><strong>Date:</strong> @Event.Date.ToString("MMMM d, yyyy")</p>
+        <p class="event-meta"><strong>Location:</strong> @Event.Location</p>
+
+        <div class="event-actions">
+            <a class="btn btn-primary" href="@($"/events/{Event.Id}")">View Details</a>
+            <a class="btn btn-outline-primary" href="@($"/events/{Event.Id}/register")">Register</a>
+        </div>
+    </article>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public EventSummary? Event { get; set; }
+
+    private bool HasValidEvent =>
+        Event is not null
+        && Event.Id > 0
+        && !string.IsNullOrWhiteSpace(Event.Name)
+        && !string.IsNullOrWhiteSpace(Event.Location)
+        && Event.Date != default;
+}

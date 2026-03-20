@@ -1,0 +1,90 @@
+@page "/events/{Id:int}"
+@inject NavigationManager Navigation
+@inject SessionStateService SessionState
+
+<PageTitle>Event Details</PageTitle>
+
+@if (Event is not null)
+{
+    <h1>@Event.Name</h1>
+    <p><strong>Date:</strong> @Event.Date.ToString("MMMM d, yyyy")</p>
+    <p><strong>Location:</strong> @Event.Location</p>
+    <p>@Event.Description</p>
+
+    <h2>Attendance</h2>
+    <p><strong>Registrations:</strong> @EventRegistrationCount</p>
+    <p><strong>Attendees Marked Present:</strong> @EventAttendeeCount</p>
+
+    @if (EventAttendanceRecords.Count == 0)
+    {
+        <p>No registrations have been submitted for this event yet.</p>
+    }
+    else
+    {
+        <table class="table table-striped attendance-table">
+            <thead>
+                <tr>
+                    <th>Registrant</th>
+                    <th>Party Size</th>
+                    <th>Registered</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var record in EventAttendanceRecords)
+                {
+                    <tr>
+                        <td>@record.RegistrantName<br />@record.RegistrantEmail</td>
+                        <td>@record.PartySize</td>
+                        <td>@record.RegisteredAtUtc.ToLocalTime().ToString("g")</td>
+                        <td>
+                            <button class="btn btn-sm @(record.Attended ? "btn-success" : "btn-outline-secondary")" @onclick="() => ToggleAttendance(record)">
+                                @(record.Attended ? "Present" : "Mark Present")
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <a class="btn btn-primary" href="@($"/events/{Event.Id}/register")">Register for this event</a>
+    <a class="btn btn-link" href="/">Back to events</a>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private EventSummary? Event { get; set; }
+    private List<AttendanceRecord> EventAttendanceRecords { get; set; } = [];
+    private int EventRegistrationCount => EventAttendanceRecords.Count;
+    private int EventAttendeeCount => EventAttendanceRecords.Where(record => record.Attended).Sum(record => record.PartySize);
+
+    protected override void OnParametersSet()
+    {
+        Event = EventCatalog.FindById(Id);
+
+        if (Event is null)
+        {
+            Navigation.NavigateTo("/not-found", replace: true);
+            return;
+        }
+
+        RefreshAttendance();
+    }
+
+    private void ToggleAttendance(AttendanceRecord record)
+    {
+        SessionState.SetAttendance(record.RegistrationId, !record.Attended);
+        RefreshAttendance();
+    }
+
+    private void RefreshAttendance()
+    {
+        EventAttendanceRecords = SessionState.AttendanceRecords
+            .Where(record => record.EventId == Id)
+            .OrderByDescending(record => record.RegisteredAtUtc)
+            .ToList();
+    }
+}

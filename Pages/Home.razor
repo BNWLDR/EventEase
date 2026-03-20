@@ -1,0 +1,59 @@
+﻿@page "/"
+
+<PageTitle>EventEase</PageTitle>
+
+<h1>Browse Events</h1>
+<p class="lead">Explore upcoming events and open each event to view details or register.</p>
+
+<div class="event-filter">
+	<label for="event-search" class="form-label">Search events</label>
+	<input id="event-search" class="form-control" @bind="SearchText" @bind:event="oninput" placeholder="Search by name or location" />
+</div>
+
+<section class="event-grid" aria-label="Event list">
+	<Virtualize TItem="EventSummary" Items="@FilteredEvents" Context="evt" ItemSize="180">
+		<EventCard @key="evt.Id" Event="@evt" />
+	</Virtualize>
+</section>
+
+@code {
+	private static readonly List<EventSummary> AllEvents = EventCatalog.All.ToList();
+	private string searchText = string.Empty;
+	private List<EventSummary> FilteredEvents { get; set; } = AllEvents;
+
+	private string SearchText
+	{
+		get => searchText;
+		set
+		{
+			if (searchText == value)
+			{
+				return;
+			}
+
+			searchText = value;
+			ApplyFilter();
+		}
+	}
+
+	protected override void OnInitialized()
+	{
+		ApplyFilter();
+	}
+
+	private void ApplyFilter()
+	{
+		if (string.IsNullOrWhiteSpace(searchText))
+		{
+			FilteredEvents = AllEvents;
+			return;
+		}
+
+		var term = searchText.Trim();
+		FilteredEvents = AllEvents
+			.Where(evt =>
+				evt.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+				|| evt.Location.Contains(term, StringComparison.OrdinalIgnoreCase))
+			.ToList();
+	}
+}

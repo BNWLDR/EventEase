@@ -1,0 +1,10 @@
+.event-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+    margin-top: 1.25rem;
+}
+
+.event-filter {
+    max-width: 420px;
+}
